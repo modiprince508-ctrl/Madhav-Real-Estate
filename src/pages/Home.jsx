@@ -35,18 +35,22 @@ export default function Home() {
 
   return (
     <div className="bg-brand-50 min-h-screen selection:bg-brand-500 selection:text-white">
-      
+
       {/* 1. Cinematic Hero Section */}
       <section className="relative h-screen w-full overflow-hidden bg-brand-900">
-        <motion.div 
+        <motion.div
           initial={{ scale: 1.05 }}
           animate={{ scale: 1 }}
           transition={{ duration: 1.5, ease: "easeOut" }}
           className="absolute inset-0"
         >
-          <img 
+          <img
             src="https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&q=80&w=2000"
-            alt="Premium Architecture" 
+            srcSet="https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&q=80&w=640 640w, https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&q=80&w=1280 1280w, https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&q=80&w=2000 2000w"
+            sizes="100vw"
+            fetchPriority="high"
+            decoding="async"
+            alt="Premium Architecture"
             className="w-full h-full object-cover"
           />
           {/* Subtle localized text-readability gradient (transparent -> subtle tint -> transparent) */}
@@ -57,9 +61,9 @@ export default function Home() {
 
         <div className="relative z-10 h-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center">
           <div className="w-full flex flex-col lg:flex-row items-center justify-between gap-12 mt-16">
-            
+
             {/* Left: Hero Copy */}
-            <motion.div 
+            <motion.div
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, delay: 0.2, ease: "easeOut" }}
@@ -72,15 +76,15 @@ export default function Home() {
               <p className="text-lg sm:text-xl text-white/90 max-w-xl font-medium leading-relaxed mb-10 drop-shadow-lg">
                 Personal property guidance for buying, selling and renting — with direct broker communication.
               </p>
-              
+
               <div className="flex flex-col sm:flex-row gap-4">
-                <Link 
+                <Link
                   to="/?intent=Buy"
                   className="bg-brand-500 text-brand-900 hover:bg-brand-600 px-8 py-4 text-sm font-bold tracking-widest uppercase transition-colors duration-300 text-center shadow-lg"
                 >
                   Tell Us What You Need &rarr;
                 </Link>
-                <a 
+                <a
                   href={`https://wa.me/${BROKER_INFO.whatsapp}?text=Hello%20Jayeshbhai`}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -92,7 +96,7 @@ export default function Home() {
             </motion.div>
 
             {/* Right: Floating Consultation Card */}
-            <motion.div 
+            <motion.div
               initial={{ opacity: 0, x: 30 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.8, delay: 0.4, ease: "easeOut" }}
@@ -101,12 +105,12 @@ export default function Home() {
               <div className="bg-white/95 backdrop-blur-xl p-10 rounded-xl shadow-2xl border border-white/20 relative overflow-hidden transition-transform duration-500 ease-out group-hover:-translate-y-2">
                 <div className="absolute top-0 left-0 w-full h-1 bg-brand-500"></div>
                 <h3 className="text-sm font-bold tracking-[0.2em] uppercase text-brand-900 mb-8 text-center">Personal Property Guidance</h3>
-                
+
                 <div className="flex items-center justify-center gap-4 text-brand-900/70 text-xs font-bold tracking-widest uppercase mb-12">
                   <span className="hover:text-brand-500 transition-colors">Buy</span> • <span className="hover:text-brand-500 transition-colors">Sell</span> • <span className="hover:text-brand-500 transition-colors">Rent</span> • <span className="hover:text-brand-500 transition-colors whitespace-nowrap">Rent Out</span>
                 </div>
 
-                <Link 
+                <Link
                   to="/?intent=Buy"
                   className="block w-full text-center border border-brand-900/20 hover:border-brand-500 hover:bg-brand-500 hover:text-white text-brand-900 py-4 text-xs font-bold tracking-widest uppercase transition-colors duration-300"
                 >
@@ -147,7 +151,7 @@ export default function Home() {
                     <h3 className="text-3xl font-bold text-brand-900 mb-2">{card.title}</h3>
                     <p className="text-lg text-brand-900/70 font-light leading-relaxed mb-6">{card.desc}</p>
                     <div className="flex items-center text-xs font-bold uppercase tracking-widest text-brand-900 group-hover:text-brand-500 transition-colors duration-300">
-                      Start 
+                      Start
                       <ArrowRight size={16} className="ml-3 transition-transform duration-500 ease-out group-hover:translate-x-2" />
                     </div>
                   </div>
@@ -185,7 +189,7 @@ export default function Home() {
                 <p>Whether you are entering the market as a first-time homebuyer, looking to liquidate an asset, or searching for the perfect commercial rental, we handle the entire process discreetly.</p>
               </div>
               <div className="mt-12">
-                <Link 
+                <Link
                   to="/services"
                   className="inline-flex items-center gap-3 border-b border-brand-900 pb-1 text-brand-900 font-bold uppercase tracking-widest text-xs hover:text-brand-500 hover:border-brand-500 transition-colors duration-300 group"
                 >
@@ -217,9 +221,11 @@ export default function Home() {
             <div className="w-full md:w-1/2">
               <div className="relative aspect-[4/5] max-w-md mx-auto group">
                 <div className="absolute inset-0 bg-brand-900 translate-x-4 translate-y-4 transition-transform duration-500 group-hover:translate-x-6 group-hover:translate-y-6"></div>
-                <img 
+                <img
                   src="/jayeshbhai_portrait.jpg"
-                  alt="Jayeshbhai Dasrathbhai Modi" 
+                  alt="Jayeshbhai Dasrathbhai Modi"
+                  loading="lazy"
+                  decoding="async"
                   className="relative z-10 w-full h-full object-cover shadow-2xl transition-all duration-700"
                 />
               </div>
@@ -237,7 +243,7 @@ export default function Home() {
                 <span className="text-sm font-bold tracking-wider text-brand-900 uppercase">{BROKER_INFO.name}</span>
               </div>
               <div>
-                <a 
+                <a
                   href={`https://wa.me/${BROKER_INFO.whatsapp}?text=Hello%20Jayeshbhai`}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -260,7 +266,7 @@ export default function Home() {
           </div>
           <div className="grid grid-cols-2 md:grid-cols-3 gap-x-8 gap-y-12 max-w-4xl mx-auto">
             {['Vesu', 'Adajan', 'Pal', 'City Light', 'Althan', 'Piplod'].map((area, idx) => (
-              <Link 
+              <Link
                 key={idx}
                 to={`/?intent=Buy&area=${encodeURIComponent(area)}`}
                 className="group flex flex-col items-center text-center"
@@ -303,13 +309,13 @@ export default function Home() {
           <h2 className="text-4xl md:text-6xl font-bold text-brand-900 mb-8 tracking-tight">READY TO TALK PROPERTY?</h2>
           <p className="text-xl text-brand-900/70 mb-12 font-light leading-relaxed">Tell us what you're looking for.<br/>We'll take it from there.</p>
           <div className="flex flex-col sm:flex-row justify-center gap-6">
-            <Link 
+            <Link
               to="/?intent=Buy"
               className="bg-brand-900 hover:bg-brand-600 text-white px-8 py-5 text-xs font-bold tracking-widest uppercase transition-colors duration-300 shadow-xl"
             >
               Send Your Requirement &rarr;
             </Link>
-            <a 
+            <a
               href={`https://wa.me/${BROKER_INFO.whatsapp}?text=Hello%20Jayeshbhai`}
               target="_blank"
               rel="noopener noreferrer"
