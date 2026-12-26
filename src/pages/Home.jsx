@@ -53,8 +53,8 @@ export default function Home() {
             alt="Premium Architecture"
             className="w-full h-full object-cover"
           />
-          {/* Subtle localized text-readability gradient (transparent -> subtle tint -> transparent) */}
-          <div className="absolute inset-y-0 left-0 w-full lg:w-3/4 bg-gradient-to-r from-transparent via-brand-900/40 to-transparent"></div>
+          {/* Subtle localized text-readability gradient (mobile left scrim for bright hero contrast; desktop unchanged) */}
+          <div className="absolute inset-y-0 left-0 w-full lg:w-3/4 bg-gradient-to-r from-brand-900/60 via-brand-900/45 to-transparent lg:from-transparent lg:via-brand-900/40 lg:to-transparent"></div>
           {/* Subtle bottom gradient to blend into the next section */}
           <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-brand-900/30 to-transparent"></div>
         </motion.div>
@@ -71,7 +71,7 @@ export default function Home() {
             >
               <h1 className="text-5xl sm:text-6xl lg:text-[84px] text-white leading-[1.05] tracking-tight mb-6 drop-shadow-2xl">
                 <span className="font-bold">YOUR PROPERTY.</span><br />
-                <span className="text-brand-500 font-medium opacity-90 drop-shadow-lg">OUR GUIDANCE.</span>
+                <span className="text-brand-500 font-semibold lg:font-medium opacity-100 lg:opacity-90 drop-shadow-lg [text-shadow:0_2px_12px_rgba(18,18,18,0.85)] lg:[text-shadow:none]">OUR GUIDANCE.</span>
               </h1>
               <p className="text-lg sm:text-xl text-white/90 max-w-xl font-medium leading-relaxed mb-10 drop-shadow-lg">
                 Personal property guidance for buying, selling and renting — with direct broker communication.

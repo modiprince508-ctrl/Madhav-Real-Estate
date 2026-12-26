@@ -56,18 +56,22 @@ export default function Footer() {
           <div>
             <h3 className="text-white  font-bold text-lg mb-6">Direct Line</h3>
             <ul className="space-y-6 text-sm font-light">
-              <li className="flex items-start gap-4">
-                <MapPin size={18} className="text-brand-500 shrink-0 mt-1" />
-                <span className="leading-relaxed">{BROKER_INFO.address}</span>
-              </li>
+              {BROKER_INFO.address && (
+                <li className="flex items-start gap-4">
+                  <MapPin size={18} className="text-brand-500 shrink-0 mt-1" />
+                  <span className="leading-relaxed">{BROKER_INFO.address}</span>
+                </li>
+              )}
               <li className="flex items-center gap-4">
                 <Phone size={18} className="text-brand-500 shrink-0" />
                 <span>{BROKER_INFO.phone}</span>
               </li>
-              <li className="flex items-center gap-4">
-                <Mail size={18} className="text-brand-500 shrink-0" />
-                <span>{BROKER_INFO.email}</span>
-              </li>
+              {BROKER_INFO.email && (
+                <li className="flex items-center gap-4">
+                  <Mail size={18} className="text-brand-500 shrink-0" />
+                  <span>{BROKER_INFO.email}</span>
+                </li>
+              )}
             </ul>
           </div>
         </div>

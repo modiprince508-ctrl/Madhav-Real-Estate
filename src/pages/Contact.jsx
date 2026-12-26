@@ -78,21 +78,25 @@ export default function Contact() {
                 </div>
               </div>
 
-              <div className="flex gap-4">
-                <Mail className="text-brand-500 shrink-0 w-6 h-6" />
-                <div>
-                  <h4 className="font-bold text-brand-900 tracking-wider text-xs uppercase mb-1">Email Address</h4>
-                  <p className="text-brand-900/70">{BROKER_INFO.email}</p>
+              {BROKER_INFO.email && (
+                <div className="flex gap-4">
+                  <Mail className="text-brand-500 shrink-0 w-6 h-6" />
+                  <div>
+                    <h4 className="font-bold text-brand-900 tracking-wider text-xs uppercase mb-1">Email Address</h4>
+                    <p className="text-brand-900/70">{BROKER_INFO.email}</p>
+                  </div>
                 </div>
-              </div>
+              )}
 
-              <div className="flex gap-4">
-                <MapPin className="text-brand-500 shrink-0 w-6 h-6" />
-                <div>
-                  <h4 className="font-bold text-brand-900 tracking-wider text-xs uppercase mb-1">Office Location</h4>
-                  <p className="text-brand-900/70 leading-relaxed">{BROKER_INFO.address}</p>
+              {BROKER_INFO.address && (
+                <div className="flex gap-4">
+                  <MapPin className="text-brand-500 shrink-0 w-6 h-6" />
+                  <div>
+                    <h4 className="font-bold text-brand-900 tracking-wider text-xs uppercase mb-1">Office Location</h4>
+                    <p className="text-brand-900/70 leading-relaxed">{BROKER_INFO.address}</p>
+                  </div>
                 </div>
-              </div>
+              )}
 
               <div className="flex gap-4">
                 <Clock className="text-brand-500 shrink-0 w-6 h-6" />
