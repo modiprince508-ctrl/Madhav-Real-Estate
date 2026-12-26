@@ -5,7 +5,7 @@ import { cn } from './Navbar';
 
 export default function Footer() {
   return (
-    <footer className="bg-brand-900 text-white/80 pt-24 pb-8 border-t border-brand-500/20">
+    <footer className="bg-brand-900 text-white/80 pt-24 pb-24 md:pb-8 border-t border-brand-500/20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 mb-16">
           
@@ -56,18 +56,22 @@ export default function Footer() {
           <div>
             <h3 className="text-white  font-bold text-lg mb-6">Direct Line</h3>
             <ul className="space-y-6 text-sm font-light">
-              <li className="flex items-start gap-4">
-                <MapPin size={18} className="text-brand-500 shrink-0 mt-1" />
-                <span className="leading-relaxed">{BROKER_INFO.address}</span>
-              </li>
+              {BROKER_INFO.address && (
+                <li className="flex items-start gap-4">
+                  <MapPin size={18} className="text-brand-500 shrink-0 mt-1" />
+                  <span className="leading-relaxed">{BROKER_INFO.address}</span>
+                </li>
+              )}
               <li className="flex items-center gap-4">
                 <Phone size={18} className="text-brand-500 shrink-0" />
                 <span>{BROKER_INFO.phone}</span>
               </li>
-              <li className="flex items-center gap-4">
-                <Mail size={18} className="text-brand-500 shrink-0" />
-                <span>{BROKER_INFO.email}</span>
-              </li>
+              {BROKER_INFO.email && (
+                <li className="flex items-center gap-4">
+                  <Mail size={18} className="text-brand-500 shrink-0" />
+                  <span>{BROKER_INFO.email}</span>
+                </li>
+              )}
             </ul>
           </div>
         </div>

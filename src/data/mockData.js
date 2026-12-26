@@ -33,10 +33,6 @@ export const MOCK_TESTIMONIALS = [
 
 export const BROKER_INFO = {
   name: "Jayeshbhai Dasrathbhai Modi",
-  phone: "+91 9909253997", 
-  whatsapp: "919909253997", 
-  email: "[Placeholder Email]",
-  address: "[Placeholder Office Address]", 
-  experience: "[Placeholder] Years",
-  transactions: "[Placeholder]+ Successful Deals"
+  phone: "+91 9909253997",
+  whatsapp: "919909253997",
 };
