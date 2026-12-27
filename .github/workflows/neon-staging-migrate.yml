@@ -1,0 +1,112 @@
+name: Neon Staging Prisma Migrate
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Run preflight and prisma migrate status only (no schema changes)'
+        required: true
+        type: boolean
+        default: true
+      confirm_branch:
+        description: 'Type "staging" to confirm target branch'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  preflight-and-migrate:
+    name: Staging Preflight & Migrate
+    runs-on: ubuntu-latest
+    environment: staging
+    if: github.ref == 'refs/heads/master'
+
+    steps:
+      - name: Verify manual staging confirmation and protected ref
+        run: |
+          if [ "${{ github.ref }}" != "refs/heads/master" ]; then
+            echo "ERROR: Workflow may only run from refs/heads/master"
+            exit 1
+          fi
+          if [ "${{ github.event.inputs.confirm_branch }}" != "staging" ]; then
+            echo "ERROR: confirm_branch must be exactly 'staging'"
+            exit 1
+          fi
+
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: server/package-lock.json
+
+      - name: Install server dependencies
+        working-directory: server
+        run: npm ci
+
+      - name: Safeguard - Exact Neon staging endpoint allowlist
+        env:
+          DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
+          DIRECT_URL: ${{ secrets.STAGING_DIRECT_URL }}
+        run: |
+          node -e '
+            const EXPECTED_POOLED_HOST = "ep-young-cell-bss0tlf6-pooler.c-7.ap-southeast-1.aws.neon.tech";
+            const EXPECTED_DIRECT_HOST = "ep-young-cell-bss0tlf6.c-7.ap-southeast-1.aws.neon.tech";
+            const checks = [
+              ["STAGING_DATABASE_URL", process.env.DATABASE_URL, EXPECTED_POOLED_HOST],
+              ["STAGING_DIRECT_URL", process.env.DIRECT_URL, EXPECTED_DIRECT_HOST],
+            ];
+            for (const [name, val, expectedHost] of checks) {
+              if (!val) throw new Error(`${name} secret is missing`);
+              const u = new URL(val);
+              if (u.hostname.toLowerCase() !== expectedHost) {
+                throw new Error(`${name} rejected: hostname does not match staging endpoint`);
+              }
+              if (u.searchParams.get("sslmode") !== "require") {
+                throw new Error(`${name} rejected: sslmode=require is mandatory`);
+              }
+            }
+            console.log("Exact staging endpoint allowlist verified (ep-young-cell-bss0tlf6).");
+          '
+
+      - name: Preflight - Read-only database identity & Prisma status
+        working-directory: server
+        env:
+          DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
+          DIRECT_URL: ${{ secrets.STAGING_DIRECT_URL }}
+        run: |
+          npx prisma validate
+          npx prisma generate
+          node -e '
+            const { PrismaClient } = require("@prisma/client");
+            const prisma = new PrismaClient();
+            prisma.$queryRaw`SELECT current_database() AS db, current_user AS usr, version() AS ver`
+              .then((rows) => {
+                console.log("DB_IDENTITY:", JSON.stringify({
+                  database: rows[0].db,
+                  user: rows[0].usr,
+                  pg: rows[0].ver.split(" ").slice(0, 2).join(" "),
+                }));
+                return prisma.$disconnect();
+              })
+              .catch((err) => {
+                console.error("DB_PREFLIGHT_FAILED");
+                process.exit(1);
+              });
+          '
+          npx prisma migrate status || true
+
+      - name: Execute Prisma migrate deploy (staging only)
+        if: ${{ github.event.inputs.dry_run == false }}
+        working-directory: server
+        env:
+          DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
+          DIRECT_URL: ${{ secrets.STAGING_DIRECT_URL }}
+        run: |
+          npx prisma migrate deploy
+          npx prisma migrate status
