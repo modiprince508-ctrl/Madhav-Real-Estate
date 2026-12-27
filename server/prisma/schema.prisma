@@ -1,0 +1,159 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model AdminUser {
+  id           String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email        String             @unique
+  name         String?
+  passwordHash String?            @map("password_hash")
+  role         String             @default("ADMIN")
+  isActive     Boolean            @default(true) @map("is_active")
+  lastLoginAt  DateTime?          @map("last_login_at") @db.Timestamptz()
+  createdAt    DateTime           @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt    DateTime           @updatedAt @map("updated_at") @db.Timestamptz()
+
+  sessions     AdminSession[]
+  setupTokens  AdminSetupToken[]
+
+  @@map("admin_users")
+}
+
+model AdminSession {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  adminId   String    @map("admin_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz()
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz()
+  ipAddress String?   @map("ip_address")
+  userAgent String?   @map("user_agent")
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz()
+
+  admin     AdminUser @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([adminId], map: "idx_admin_sessions_admin_id")
+  @@index([expiresAt], map: "idx_admin_sessions_expires_at")
+  @@map("admin_sessions")
+}
+
+model AdminSetupToken {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  adminId   String    @map("admin_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz()
+  usedAt    DateTime? @map("used_at") @db.Timestamptz()
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz()
+
+  admin     AdminUser @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([adminId], map: "idx_admin_setup_tokens_admin_id")
+  @@map("admin_setup_tokens")
+}
+
+model Property {
+  id              String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  title           String
+  slug            String          @unique
+  transactionType String          @map("transaction_type")
+  propertyType    String          @map("property_type")
+  location        String
+  city            String          @default("Surat")
+  price           String
+  areaSqft        String          @map("area_sqft")
+  bhk             String?
+  bathrooms       Int?
+  description     String?
+  amenities       String[]
+  status          String          @default("Draft")
+  featured        Boolean         @default(false)
+  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt       DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz()
+
+  images          PropertyImage[]
+  enquiries       Enquiry[]
+  siteVisits      SiteVisit[]
+
+  @@index([status], map: "idx_properties_status")
+  @@index([slug], map: "idx_properties_slug")
+  @@map("properties")
+}
+
+model PropertyImage {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  propertyId   String   @map("property_id") @db.Uuid
+  storagePath  String   @map("storage_path")
+  publicUrl    String   @map("public_url")
+  displayOrder Int      @default(0) @map("display_order")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz()
+
+  property     Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@index([propertyId], map: "idx_property_images_property_id")
+  @@map("property_images")
+}
+
+model Enquiry {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  propertyId         String?   @map("property_id") @db.Uuid
+  name               String
+  phone              String
+  requirement        String?
+  message            String
+  preferredVisitDate DateTime? @map("preferred_visit_date") @db.Date
+  source             String?   @default("Website")
+  status             String?   @default("New")
+  notes              String?
+  nextFollowUpAt     DateTime? @map("next_follow_up_at") @db.Timestamptz()
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt          DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz()
+
+  property           Property? @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+
+  @@map("enquiries")
+}
+
+model SiteVisit {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  propertyId    String?   @map("property_id") @db.Uuid
+  name          String
+  phone         String
+  preferredDate DateTime  @map("preferred_date") @db.Date
+  preferredTime String    @map("preferred_time")
+  message       String?
+  status        String?   @default("Pending")
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz()
+
+  property      Property? @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+
+  @@map("site_visits")
+}
+
+model Testimonial {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  clientName String   @map("client_name")
+  role       String?
+  review     String
+  rating     Int?
+  approved   Boolean  @default(false)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz()
+
+  @@map("testimonials")
+}
+
+model Area {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name        String
+  slug        String   @unique
+  description String?
+  imageUrl    String?  @map("image_url")
+  featured    Boolean  @default(false)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz()
+
+  @@map("areas")
+}
