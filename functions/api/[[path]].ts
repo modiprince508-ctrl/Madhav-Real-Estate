@@ -1,17 +1,19 @@
-interface Env {
-  RAILWAY_API_URL: string;
-  PROXY_SHARED_SECRET: string;
-}
-
-const ALLOWED_REQUEST_HEADERS = [
-  'authorization',
-  'content-type',
-  'content-length',
-  'cookie',
-  'origin',
-  'accept',
-  'user-agent',
-];
+import { jsonResponse, type FunctionsEnv } from './lib/db';
+import { handleAdminRoute } from './routes/admin';
+import {
+  handleAuthLogin,
+  handleAuthLogout,
+  handleAuthMe,
+  handleAuthRefresh,
+  handleAuthSetupPassword,
+} from './routes/auth';
+import { handleHealth } from './routes/health';
+import {
+  handlePublicAreasList,
+  handlePublicEnquiryCreate,
+  handlePublicSiteVisitCreate,
+  handlePublicTestimonialsList,
+} from './routes/public';
 
 function isSafeApiPath(pathname: string): boolean {
   if (!pathname.startsWith('/api/')) return false;
@@ -21,93 +23,77 @@ function isSafeApiPath(pathname: string): boolean {
   return true;
 }
 
+function withSecurityHeaders(response: Response): Response {
+  const headers = new Headers(response.headers);
+  headers.set('x-content-type-options', 'nosniff');
+  headers.set('x-frame-options', 'DENY');
+  headers.set('referrer-policy', 'strict-origin-when-cross-origin');
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
 /**
- * Scoped Cloudflare Pages Function proxy for `/api/*`.
- * Static frontend routes (`/`, `/services`, `/about`, `/contact`, `/admin/*`) are never matched.
+ * Direct Cloudflare Pages Functions router for `/api/v1/*` connected to Neon PostgreSQL.
  */
-export const onRequest: PagesFunction<Env> = async (context) => {
+export const onRequest: PagesFunction<FunctionsEnv> = async (context) => {
   const { request, env } = context;
+  const url = new URL(request.url);
+  const { pathname } = url;
 
-  if (!env.RAILWAY_API_URL || !env.PROXY_SHARED_SECRET) {
-    return new Response(
-      JSON.stringify({ error: 'Proxy configuration missing' }),
-      { status: 500, headers: { 'content-type': 'application/json' } }
-    );
+  if (!isSafeApiPath(pathname)) {
+    return withSecurityHeaders(jsonResponse({ error: 'Not Found' }, 404));
   }
-
-  const incomingUrl = new URL(request.url);
-  if (!isSafeApiPath(incomingUrl.pathname)) {
-    return new Response('Not Found', { status: 404 });
-  }
-
-  const upstreamBase = env.RAILWAY_API_URL.replace(/\/+$/, '');
-  const upstreamUrl = `${upstreamBase}${incomingUrl.pathname}${incomingUrl.search}`;
-
-  const forwardHeaders = new Headers();
-  for (const header of ALLOWED_REQUEST_HEADERS) {
-    const value = request.headers.get(header);
-    if (value !== null) {
-      forwardHeaders.set(header, value);
-    }
-  }
-
-  // Only trust Cloudflare's edge-verified CF-Connecting-IP for rate limiting
-  const cfIp = request.headers.get('cf-connecting-ip');
-  if (cfIp) {
-    forwardHeaders.set('x-client-ip', cfIp);
-    forwardHeaders.set('x-forwarded-for', cfIp);
-  }
-
-  // Authenticate the proxy hop so direct Railway requests are rejected
-  forwardHeaders.set('x-proxy-secret', env.PROXY_SHARED_SECRET);
 
   const method = request.method.toUpperCase();
-  const hasBody = method !== 'GET' && method !== 'HEAD';
 
   try {
-    const upstreamResponse = await fetch(upstreamUrl, {
-      method,
-      headers: forwardHeaders,
-      body: hasBody ? request.body : undefined,
-      redirect: 'manual',
-    });
-
-    const responseHeaders = new Headers();
-    upstreamResponse.headers.forEach((value, key) => {
-      if (key.toLowerCase() !== 'set-cookie') {
-        responseHeaders.set(key, value);
-      }
-    });
-
-    // Preserve multiple Set-Cookie headers intact
-    const headersWithGetSetCookie = upstreamResponse.headers as Headers & {
-      getSetCookie?: () => string[];
-    };
-    const setCookies =
-      typeof headersWithGetSetCookie.getSetCookie === 'function'
-        ? headersWithGetSetCookie.getSetCookie()
-        : [];
-
-    if (setCookies.length > 0) {
-      for (const cookie of setCookies) {
-        responseHeaders.append('set-cookie', cookie);
-      }
-    } else {
-      const singleSetCookie = upstreamResponse.headers.get('set-cookie');
-      if (singleSetCookie) {
-        responseHeaders.append('set-cookie', singleSetCookie);
-      }
+    // Health
+    if (method === 'GET' && pathname === '/api/v1/health') {
+      return withSecurityHeaders(await handleHealth(env));
     }
 
-    return new Response(upstreamResponse.body, {
-      status: upstreamResponse.status,
-      statusText: upstreamResponse.statusText,
-      headers: responseHeaders,
-    });
+    // Auth
+    if (method === 'POST' && pathname === '/api/v1/auth/login') {
+      return withSecurityHeaders(await handleAuthLogin(request, env));
+    }
+    if (method === 'POST' && pathname === '/api/v1/auth/refresh') {
+      return withSecurityHeaders(await handleAuthRefresh(request, env));
+    }
+    if (method === 'POST' && pathname === '/api/v1/auth/setup-password') {
+      return withSecurityHeaders(await handleAuthSetupPassword(request, env));
+    }
+    if (method === 'POST' && pathname === '/api/v1/auth/logout') {
+      return withSecurityHeaders(await handleAuthLogout(request, env));
+    }
+    if (method === 'GET' && pathname === '/api/v1/auth/me') {
+      return withSecurityHeaders(await handleAuthMe(request, env));
+    }
+
+    // Public
+    if (method === 'POST' && pathname === '/api/v1/public/enquiries') {
+      return withSecurityHeaders(await handlePublicEnquiryCreate(request, env));
+    }
+    if (method === 'POST' && pathname === '/api/v1/public/site-visits') {
+      return withSecurityHeaders(await handlePublicSiteVisitCreate(request, env));
+    }
+    if (method === 'GET' && pathname === '/api/v1/public/areas') {
+      return withSecurityHeaders(await handlePublicAreasList(env));
+    }
+    if (method === 'GET' && pathname === '/api/v1/public/testimonials') {
+      return withSecurityHeaders(await handlePublicTestimonialsList(env));
+    }
+
+    // Admin CRM & Content
+    const adminResponse = await handleAdminRoute(request, env, pathname, url);
+    if (adminResponse) {
+      return withSecurityHeaders(adminResponse);
+    }
+
+    return withSecurityHeaders(jsonResponse({ error: 'Not Found' }, 404));
   } catch {
-    return new Response(
-      JSON.stringify({ error: 'Upstream service unavailable' }),
-      { status: 502, headers: { 'content-type': 'application/json' } }
-    );
+    return withSecurityHeaders(jsonResponse({ error: 'Internal server error' }, 500));
   }
 };

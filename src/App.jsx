@@ -17,6 +17,7 @@ const Contact = React.lazy(() => import('./pages/Contact'));
 
 const AdminLayout = React.lazy(() => import('./components/admin/AdminLayout'));
 const AdminLogin = React.lazy(() => import('./pages/admin/Login'));
+const SetupPassword = React.lazy(() => import('./pages/admin/SetupPassword'));
 const AdminDashboard = React.lazy(() => import('./pages/admin/Dashboard'));
 const PropertiesManager = React.lazy(() => import('./pages/admin/PropertiesManager'));
 const PropertyForm = React.lazy(() => import('./pages/admin/PropertyForm'));
@@ -42,6 +43,7 @@ function App() {
           <Routes>
             {/* Admin Routes - without global Navbar/Footer */}
             <Route path="/admin/login" element={<AdminLogin />} />
+            <Route path="/admin/setup-password" element={<SetupPassword />} />
             <Route path="/admin" element={<AdminLayout />}>
               <Route index element={<AdminDashboard />} />
               <Route path="properties" element={<PropertiesManager />} />
