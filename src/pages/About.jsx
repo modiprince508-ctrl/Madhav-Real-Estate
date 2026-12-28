@@ -2,8 +2,15 @@ import { motion } from 'framer-motion';
 import { Shield, Target, Users, MapPin, CheckCircle2, User } from 'lucide-react';
 import { BROKER_INFO } from '../data/mockData';
 import { Link } from 'react-router-dom';
+import { usePageMeta } from '../hooks/usePageMeta';
 
 export default function About() {
+  usePageMeta({
+    title: 'About Jayeshbhai | Madhav Real Estate Surat',
+    description:
+      'Learn about Madhav Real Estate and property consultant Jayeshbhai Dasrathbhai Modi, offering transparent, direct real estate guidance in Surat, Gujarat.',
+    path: '/about',
+  });
   return (
     <div className="pt-24 min-h-screen bg-brand-50 selection:bg-brand-500 selection:text-white">
       

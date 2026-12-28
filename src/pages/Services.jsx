@@ -2,8 +2,15 @@ import { motion } from 'framer-motion';
 import { Home, HandCoins, Building, Key, ShieldCheck, TrendingUp, Phone, ArrowRight } from 'lucide-react';
 import { BROKER_INFO } from '../data/mockData';
 import { Link } from 'react-router-dom';
+import { usePageMeta } from '../hooks/usePageMeta';
 
 export default function Services() {
+  usePageMeta({
+    title: 'Property Services in Surat | Madhav Real Estate',
+    description:
+      'Dedicated real estate consultancy for buying, selling, renting, and renting out properties across Vesu, Adajan, Pal, City Light, Althan, and Piplod in Surat.',
+    path: '/services',
+  });
   const services = [
     {
       title: 'Property Buying',

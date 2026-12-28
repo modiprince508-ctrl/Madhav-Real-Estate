@@ -2,8 +2,14 @@ import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { KeyRound, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { apiRequest } from '../../lib/api';
+import { usePageMeta } from '../../hooks/usePageMeta';
 
 export default function SetupPassword() {
+  usePageMeta({
+    title: 'Admin Password Setup | Madhav Real Estate',
+    path: '/admin/setup-password',
+    noindex: true,
+  });
   const [searchParams] = useSearchParams();
   const initialToken = searchParams.get('token') || '';
 
