@@ -2,8 +2,14 @@ import { Navigate, Outlet } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { LogOut, Home, LayoutDashboard, Building2, MessageSquare, Calendar, Star, MapPin } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
+import { usePageMeta } from '../../hooks/usePageMeta';
 
 const AdminLayout = () => {
+  usePageMeta({
+    title: 'Admin Panel | Madhav Real Estate',
+    path: '/admin',
+    noindex: true,
+  });
   const { user, isAdmin, loading, signOut } = useAuth();
   const location = useLocation();
 

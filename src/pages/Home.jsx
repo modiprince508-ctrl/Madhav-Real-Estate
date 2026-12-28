@@ -2,8 +2,15 @@ import { motion } from 'framer-motion';
 import { Home as HomeIcon, Key, Building2, User, Phone, MapPin, ArrowRight } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { BROKER_INFO } from '../data/mockData';
+import { usePageMeta } from '../hooks/usePageMeta';
 
 export default function Home() {
+  usePageMeta({
+    title: 'Madhav Real Estate | Personal Property Guidance in Surat',
+    description:
+      'Personal property guidance for buying, selling, and renting residential and commercial properties in Surat—including Vesu, Adajan, Pal, City Light, Althan, and Piplod.',
+    path: '/',
+  });
   const navigate = useNavigate();
 
   const intentCards = [

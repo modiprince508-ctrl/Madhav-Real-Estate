@@ -3,8 +3,15 @@ import { Phone, Mail, MapPin, Clock, ArrowRight, CheckCircle2 } from 'lucide-rea
 import { motion } from 'framer-motion';
 import { apiRequest } from '../lib/api';
 import { BROKER_INFO } from '../data/mockData';
+import { usePageMeta } from '../hooks/usePageMeta';
 
 export default function Contact() {
+  usePageMeta({
+    title: 'Contact Us | Madhav Real Estate Surat',
+    description:
+      'Contact Jayeshbhai Dasrathbhai Modi at Madhav Real Estate in Surat for direct property consultation on buying, selling, or renting.',
+    path: '/contact',
+  });
   const [formData, setFormData] = useState({
     name: '',
     phone: '',

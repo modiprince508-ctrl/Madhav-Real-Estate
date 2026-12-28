@@ -2,8 +2,14 @@ import { useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { KeyRound, Mail, AlertCircle } from 'lucide-react';
+import { usePageMeta } from '../../hooks/usePageMeta';
 
 export default function AdminLogin() {
+  usePageMeta({
+    title: 'Admin Login | Madhav Real Estate',
+    path: '/admin/login',
+    noindex: true,
+  });
   const { user, isAdmin, loading, signIn } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
