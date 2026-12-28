@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react';
-import { supabase } from '../lib/supabase';
+import { apiRequest, refreshSession, setAccessToken } from '../lib/api';
 
 const AuthContext = createContext({});
 
@@ -9,54 +9,65 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Check active sessions and sets the user
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setUser(session?.user ?? null);
-      checkAdminStatus(session?.user);
-    });
+    let active = true;
 
-    // Listen for changes on auth state (logged in, signed out, etc.)
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null);
-      checkAdminStatus(session?.user);
-    });
+    const restoreSession = async () => {
+      try {
+        const refreshed = await refreshSession();
+        if (!active) return;
 
-    return () => subscription.unsubscribe();
+        if (refreshed?.user) {
+          setUser(refreshed.user);
+          setIsAdmin(refreshed.user.role === 'ADMIN');
+        } else {
+          setUser(null);
+          setIsAdmin(false);
+        }
+      } catch {
+        if (!active) return;
+        setUser(null);
+        setIsAdmin(false);
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+
+    restoreSession();
+    return () => {
+      active = false;
+    };
   }, []);
 
-  const checkAdminStatus = async (currentUser) => {
-    if (!currentUser) {
-      setIsAdmin(false);
-      setLoading(false);
-      return;
-    }
-
+  const signIn = async (email, password) => {
     try {
-      // Check if user exists in admin_users
-      const { data, error } = await supabase
-        .from('admin_users')
-        .select('id')
-        .eq('id', currentUser.id)
-        .single();
-
-      if (error || !data) {
-        setIsAdmin(false);
-      } else {
-        setIsAdmin(true);
-      }
+      const data = await apiRequest(
+        '/api/v1/auth/login',
+        {
+          method: 'POST',
+          body: { email, password },
+        },
+        false
+      );
+      setAccessToken(data.accessToken);
+      setUser(data.user);
+      setIsAdmin(data.user?.role === 'ADMIN');
+      return { data, error: null };
     } catch (err) {
-      setIsAdmin(false);
-    } finally {
-      setLoading(false);
+      return { data: null, error: { message: err.message || 'Sign in failed' } };
     }
   };
 
-  const signIn = (email, password) => {
-    return supabase.auth.signInWithPassword({ email, password });
-  };
-
-  const signOut = () => {
-    return supabase.auth.signOut();
+  const signOut = async () => {
+    try {
+      await apiRequest('/api/v1/auth/logout', { method: 'POST' }, false);
+    } catch {
+      // Clear local session state even if network request fails
+    } finally {
+      setAccessToken(null);
+      setUser(null);
+      setIsAdmin(false);
+    }
+    return { error: null };
   };
 
   const value = {
@@ -64,7 +75,7 @@ export const AuthProvider = ({ children }) => {
     signOut,
     user,
     isAdmin,
-    loading
+    loading,
   };
 
   return (

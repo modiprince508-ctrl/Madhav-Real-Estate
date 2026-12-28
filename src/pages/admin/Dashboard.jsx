@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { supabase } from '../../lib/supabase';
+import { apiRequest } from '../../lib/api';
 import { Building2, MessageSquare, Calendar, Star } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
@@ -18,23 +18,13 @@ export default function AdminDashboard() {
 
   const fetchStats = async () => {
     try {
-      const [
-        { count: propertiesCount },
-        { count: enquiriesCount },
-        { count: siteVisitsCount },
-        { count: testimonialsCount }
-      ] = await Promise.all([
-        supabase.from('properties').select('*', { count: 'exact', head: true }),
-        supabase.from('enquiries').select('*', { count: 'exact', head: true }).eq('status', 'New'),
-        supabase.from('site_visits').select('*', { count: 'exact', head: true }).eq('status', 'Pending'),
-        supabase.from('testimonials').select('*', { count: 'exact', head: true })
-      ]);
+      const data = await apiRequest('/api/v1/admin/dashboard');
 
       setStats({
-        properties: propertiesCount || 0,
-        enquiries: enquiriesCount || 0,
-        siteVisits: siteVisitsCount || 0,
-        testimonials: testimonialsCount || 0
+        properties: data.properties || 0,
+        enquiries: data.newEnquiries || 0,
+        siteVisits: data.pendingSiteVisits || 0,
+        testimonials: data.testimonials || 0
       });
     } catch (error) {
       console.error('Error fetching stats:', error);

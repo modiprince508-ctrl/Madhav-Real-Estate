@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { supabase } from '../../lib/supabase';
+import { apiRequest, mapProperty, mapPropertyImage } from '../../lib/api';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { ArrowLeft, Save, Upload, X } from 'lucide-react';
 
@@ -31,6 +31,7 @@ export default function PropertyForm() {
 
   const [images, setImages] = useState([]);
   const [uploadingFiles, setUploadingFiles] = useState(false);
+  const [uploadNotice, setUploadNotice] = useState(null);
 
   useEffect(() => {
     if (isEditing) {
@@ -40,20 +41,14 @@ export default function PropertyForm() {
 
   const fetchProperty = async () => {
     try {
-      const { data, error } = await supabase
-        .from('properties')
-        .select(`*, property_images(*)`)
-        .eq('id', id)
-        .single();
-      
-      if (error) throw error;
+      const res = await apiRequest(`/api/v1/admin/properties/${id}`);
+      const data = res.data ? mapProperty(res.data) : null;
       if (data) {
         setFormData({
           ...data,
           amenities: data.amenities ? data.amenities.join(', ') : '',
           bathrooms: data.bathrooms || ''
         });
-        // Sort images by display_order
         setImages(data.property_images?.sort((a, b) => a.display_order - b.display_order) || []);
       }
     } catch (err) {
@@ -93,61 +88,39 @@ export default function PropertyForm() {
     }
 
     setUploadingFiles(true);
+    setUploadNotice(null);
     try {
-      const uploadedImages = [];
-      let currentOrder = images.length;
-
+      const body = new FormData();
       for (const file of files) {
-        const fileExt = file.name.split('.').pop();
-        const fileName = `${Math.random().toString(36).substring(2)}.${fileExt}`;
-        const filePath = `properties/${id}/${fileName}`;
-
-        // Upload to storage
-        const { error: uploadError } = await supabase.storage
-          .from('property-images')
-          .upload(filePath, file);
-
-        if (uploadError) throw uploadError;
-
-        // Get public URL
-        const { data: { publicUrl } } = supabase.storage
-          .from('property-images')
-          .getPublicUrl(filePath);
-
-        // Insert into database
-        const { data: imgData, error: dbError } = await supabase
-          .from('property_images')
-          .insert({
-            property_id: id,
-            storage_path: filePath,
-            public_url: publicUrl,
-            display_order: currentOrder++
-          })
-          .select()
-          .single();
-
-        if (dbError) throw dbError;
-        uploadedImages.push(imgData);
+        body.append('file', file);
       }
 
+      const res = await apiRequest(`/api/v1/admin/properties/${id}/images`, {
+        method: 'POST',
+        body,
+        isFormData: true,
+      });
+
+      const uploadedImages = (res.data || []).map(mapPropertyImage);
       setImages([...images, ...uploadedImages]);
     } catch (err) {
       console.error('Upload error:', err);
-      alert('Error uploading images');
+      if (err.status === 503) {
+        setUploadNotice('Image storage is currently disabled in this environment. Property details are saved.');
+      } else {
+        alert(err.message || 'Error uploading images');
+      }
     } finally {
       setUploadingFiles(false);
     }
   };
 
-  const handleDeleteImage = async (imageId, storagePath) => {
+  const handleDeleteImage = async (imageId) => {
     if (!window.confirm('Delete this image?')) return;
     try {
-      // Delete from storage
-      await supabase.storage.from('property-images').remove([storagePath]);
-      
-      // Delete from DB
-      await supabase.from('property_images').delete().eq('id', imageId);
-      
+      await apiRequest(`/api/v1/admin/properties/${id}/images/${imageId}`, {
+        method: 'DELETE',
+      });
       setImages(images.filter(img => img.id !== imageId));
     } catch (err) {
       console.error('Delete image error:', err);
@@ -181,20 +154,17 @@ export default function PropertyForm() {
       };
 
       if (isEditing) {
-        const { error } = await supabase
-          .from('properties')
-          .update(payload)
-          .eq('id', id);
-        if (error) throw error;
+        await apiRequest(`/api/v1/admin/properties/${id}`, {
+          method: 'PATCH',
+          body: payload,
+        });
         alert('Property updated successfully!');
       } else {
-        const { data, error } = await supabase
-          .from('properties')
-          .insert(payload)
-          .select()
-          .single();
-        if (error) throw error;
-        navigate(`/admin/properties/${data.id}/edit`);
+        const res = await apiRequest('/api/v1/admin/properties', {
+          method: 'POST',
+          body: payload,
+        });
+        navigate(`/admin/properties/${res.data.id}/edit`);
       }
     } catch (err) {
       console.error(err);
@@ -349,6 +319,12 @@ export default function PropertyForm() {
                   </p>
                 </div>
 
+                {uploadNotice && (
+                  <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-800">
+                    {uploadNotice}
+                  </div>
+                )}
+
                 <div className="space-y-3">
                   {images.map((img) => (
                     <div key={img.id} className="flex items-center gap-3 p-2 border border-gray-200 rounded-lg bg-gray-50">
@@ -356,7 +332,7 @@ export default function PropertyForm() {
                       <div className="flex-1 truncate">
                         <p className="text-xs text-gray-500 truncate">{img.storage_path.split('/').pop()}</p>
                       </div>
-                      <button onClick={() => handleDeleteImage(img.id, img.storage_path)} className="p-2 text-gray-400 hover:text-red-600 rounded-full hover:bg-red-50">
+                      <button onClick={() => handleDeleteImage(img.id)} className="p-2 text-gray-400 hover:text-red-600 rounded-full hover:bg-red-50">
                         <X className="w-4 h-4" />
                       </button>
                     </div>

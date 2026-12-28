@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { supabase } from '../../lib/supabase';
+import { apiRequest, mapArea } from '../../lib/api';
 import { Plus, Trash2 } from 'lucide-react';
 
 export default function AreasManager() {
@@ -16,13 +16,8 @@ export default function AreasManager() {
 
   const fetchAreas = async () => {
     try {
-      const { data, error } = await supabase
-        .from('areas')
-        .select('*')
-        .order('name', { ascending: true });
-
-      if (error) throw error;
-      setAreas(data || []);
+      const res = await apiRequest('/api/v1/admin/areas');
+      setAreas((res.data || []).map(mapArea));
     } catch (error) {
       console.error('Error fetching areas:', error);
     } finally {
@@ -34,8 +29,7 @@ export default function AreasManager() {
     if (!window.confirm('Are you sure you want to delete this area?')) return;
     
     try {
-      const { error } = await supabase.from('areas').delete().eq('id', id);
-      if (error) throw error;
+      await apiRequest(`/api/v1/admin/areas/${id}`, { method: 'DELETE' });
       setAreas(areas.filter(a => a.id !== id));
     } catch (error) {
       console.error('Error deleting area:', error);
@@ -53,10 +47,12 @@ export default function AreasManager() {
         featured: newArea.featured
       };
 
-      const { data, error } = await supabase.from('areas').insert(payload).select().single();
-      if (error) throw error;
+      const res = await apiRequest('/api/v1/admin/areas', {
+        method: 'POST',
+        body: payload,
+      });
 
-      setAreas([...areas, data].sort((a, b) => a.name.localeCompare(b.name)));
+      setAreas([...areas, mapArea(res.data)].sort((a, b) => a.name.localeCompare(b.name)));
       setIsAdding(false);
       setNewArea({ name: '', slug: '', description: '', featured: false });
     } catch (error) {

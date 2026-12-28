@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { supabase } from '../../lib/supabase';
+import { apiRequest, mapTestimonial } from '../../lib/api';
 import { Trash2 } from 'lucide-react';
 
 export default function TestimonialsManager() {
@@ -12,13 +12,8 @@ export default function TestimonialsManager() {
 
   const fetchTestimonials = async () => {
     try {
-      const { data, error } = await supabase
-        .from('testimonials')
-        .select('*')
-        .order('created_at', { ascending: false });
-
-      if (error) throw error;
-      setTestimonials(data || []);
+      const res = await apiRequest('/api/v1/admin/testimonials');
+      setTestimonials((res.data || []).map(mapTestimonial));
     } catch (error) {
       console.error('Error fetching testimonials:', error);
     } finally {
@@ -28,12 +23,10 @@ export default function TestimonialsManager() {
 
   const handleApprovalChange = async (id, approved) => {
     try {
-      const { error } = await supabase
-        .from('testimonials')
-        .update({ approved })
-        .eq('id', id);
-
-      if (error) throw error;
+      await apiRequest(`/api/v1/admin/testimonials/${id}`, {
+        method: 'PATCH',
+        body: { approved },
+      });
       setTestimonials(testimonials.map(t => t.id === id ? { ...t, approved } : t));
     } catch (error) {
       console.error('Error updating approval:', error);
@@ -45,8 +38,7 @@ export default function TestimonialsManager() {
     if (!window.confirm('Are you sure you want to delete this testimonial?')) return;
     
     try {
-      const { error } = await supabase.from('testimonials').delete().eq('id', id);
-      if (error) throw error;
+      await apiRequest(`/api/v1/admin/testimonials/${id}`, { method: 'DELETE' });
       setTestimonials(testimonials.filter(t => t.id !== id));
     } catch (error) {
       console.error('Error deleting testimonial:', error);

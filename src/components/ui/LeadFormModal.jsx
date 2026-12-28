@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { X, ArrowRight, CheckCircle2, Home, Building, Key, HandCoins, Phone, AlertCircle } from 'lucide-react';
-import { supabase } from '../../lib/supabase';
+import { apiRequest } from '../../lib/api';
 import { BROKER_INFO } from '../../data/mockData';
 import { cn } from '../layout/Navbar';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -149,18 +149,19 @@ export default function LeadFormModal() {
     }
     
     try {
-      const { error } = await supabase.from('enquiries').insert([{
-        name: formData.name,
-        phone: formData.phone,
-        requirement: formData.intent,
-        message: formatMessage(),
-        status: 'New'
-      }]);
-
-      if (error) throw error;
+      await apiRequest('/api/v1/public/enquiries', {
+        method: 'POST',
+        body: {
+          name: formData.name,
+          phone: formData.phone,
+          requirement: formData.intent,
+          message: formatMessage(),
+          botField: formData.botField,
+        },
+      });
       setStep(4);
     } catch (error) {
-      console.error('Submission error:', error.message, error.code, error.details, error.hint);
+      console.error('Submission error:', error.message);
       setSubmitError(true);
     } finally {
       setIsSubmitting(false);

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Phone, Mail, MapPin, Clock, ArrowRight, CheckCircle2 } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { supabase } from '../lib/supabase';
+import { apiRequest } from '../lib/api';
 import { BROKER_INFO } from '../data/mockData';
 
 export default function Contact() {
@@ -19,15 +19,16 @@ export default function Contact() {
     setStatus('loading');
     
     try {
-      const { error } = await supabase.from('enquiries').insert([{
-        name: formData.name,
-        phone: formData.phone,
-        requirement: formData.intent,
-        message: formData.message,
-        status: 'New'
-      }]);
+      await apiRequest('/api/v1/public/enquiries', {
+        method: 'POST',
+        body: {
+          name: formData.name,
+          phone: formData.phone,
+          requirement: formData.intent,
+          message: formData.message,
+        },
+      });
 
-      if (error) throw error;
       setStatus('success');
       setFormData({ name: '', phone: '', intent: 'General Inquiry', message: '' });
     } catch (err) {

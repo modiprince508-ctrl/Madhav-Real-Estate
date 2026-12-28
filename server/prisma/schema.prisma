@@ -157,3 +157,12 @@ model Area {
 
   @@map("areas")
 }
+
+model AuthRateLimit {
+  key         String   @id
+  count       Int      @default(1)
+  windowStart DateTime @default(now()) @map("window_start") @db.Timestamptz()
+
+  @@index([windowStart], map: "idx_auth_rate_limits_window_start")
+  @@map("auth_rate_limits")
+}
