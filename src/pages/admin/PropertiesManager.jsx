@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { supabase } from '../../lib/supabase';
+import { apiRequest, mapProperty } from '../../lib/api';
 import { Link } from 'react-router-dom';
 import { Plus, Edit, Trash2, ExternalLink } from 'lucide-react';
 
@@ -13,13 +13,8 @@ export default function PropertiesManager() {
 
   const fetchProperties = async () => {
     try {
-      const { data, error } = await supabase
-        .from('properties')
-        .select('*')
-        .order('created_at', { ascending: false });
-
-      if (error) throw error;
-      setProperties(data || []);
+      const res = await apiRequest('/api/v1/admin/properties');
+      setProperties((res.data || []).map(mapProperty));
     } catch (error) {
       console.error('Error fetching properties:', error);
       alert('Error fetching properties');
@@ -32,8 +27,7 @@ export default function PropertiesManager() {
     if (!window.confirm('Are you sure you want to delete this property?')) return;
     
     try {
-      const { error } = await supabase.from('properties').delete().eq('id', id);
-      if (error) throw error;
+      await apiRequest(`/api/v1/admin/properties/${id}`, { method: 'DELETE' });
       setProperties(properties.filter(p => p.id !== id));
     } catch (error) {
       console.error('Error deleting property:', error);

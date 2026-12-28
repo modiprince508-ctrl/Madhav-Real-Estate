@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { supabase } from '../../lib/supabase';
+import { apiRequest, mapEnquiry } from '../../lib/api';
 import { Phone, CheckCircle, Search, Filter, Calendar, MessageSquare, StickyNote, X, RefreshCw } from 'lucide-react';
 import { cn } from '../../components/layout/Navbar';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -35,16 +35,12 @@ export default function EnquiriesManager() {
     setLoading(true);
     setError(null);
     try {
-      const { data, error: fetchError } = await supabase
-        .from('enquiries')
-        .select(`*`)
-        .order('created_at', { ascending: false });
-
-      if (fetchError) throw fetchError;
-      setEnquiries(data || []);
+      const res = await apiRequest('/api/v1/admin/enquiries');
+      const data = (res.data || []).map(mapEnquiry);
+      setEnquiries(data);
       
       // Update selected lead reference if already open
-      if (selectedLead && data) {
+      if (selectedLead && data.length > 0) {
         const updatedSelected = data.find(l => l.id === selectedLead.id);
         if (updatedSelected) setSelectedLead(updatedSelected);
       }
@@ -62,12 +58,10 @@ export default function EnquiriesManager() {
     setUpdateSuccess(false);
 
     try {
-      const { error: updateError } = await supabase
-        .from('enquiries')
-        .update(updates)
-        .eq('id', selectedLead.id);
-
-      if (updateError) throw updateError;
+      await apiRequest(`/api/v1/admin/enquiries/${selectedLead.id}`, {
+        method: 'PATCH',
+        body: updates,
+      });
       
       setUpdateSuccess(true);
       setTimeout(() => setUpdateSuccess(false), 3000);

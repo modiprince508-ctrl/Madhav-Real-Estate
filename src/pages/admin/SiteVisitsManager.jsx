@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { supabase } from '../../lib/supabase';
+import { apiRequest, mapSiteVisit } from '../../lib/api';
 import { ExternalLink } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
@@ -13,13 +13,8 @@ export default function SiteVisitsManager() {
 
   const fetchVisits = async () => {
     try {
-      const { data, error } = await supabase
-        .from('site_visits')
-        .select(`*, properties(title, slug)`)
-        .order('created_at', { ascending: false });
-
-      if (error) throw error;
-      setVisits(data || []);
+      const res = await apiRequest('/api/v1/admin/site-visits');
+      setVisits((res.data || []).map(mapSiteVisit));
     } catch (error) {
       console.error('Error fetching site visits:', error);
     } finally {
@@ -29,12 +24,10 @@ export default function SiteVisitsManager() {
 
   const handleStatusChange = async (id, newStatus) => {
     try {
-      const { error } = await supabase
-        .from('site_visits')
-        .update({ status: newStatus })
-        .eq('id', id);
-
-      if (error) throw error;
+      await apiRequest(`/api/v1/admin/site-visits/${id}`, {
+        method: 'PATCH',
+        body: { status: newStatus },
+      });
       setVisits(visits.map(v => v.id === id ? { ...v, status: newStatus } : v));
     } catch (error) {
       console.error('Error updating status:', error);
