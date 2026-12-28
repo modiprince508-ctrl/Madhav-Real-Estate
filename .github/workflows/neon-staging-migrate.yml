@@ -100,7 +100,7 @@ jobs:
           npx prisma migrate status || true
 
       - name: Execute Prisma migrate deploy (staging only)
-        if: ${{ github.event.inputs.dry_run == false }}
+        if: ${{ inputs.dry_run == false }}
         working-directory: server
         env:
           DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
