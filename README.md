@@ -68,3 +68,7 @@ See [`PROJECT_DOCUMENTATION.md`](./PROJECT_DOCUMENTATION.md) for detailed archit
 ## Deployment
 
 Hosted on Cloudflare Pages at [madhav-real-estate.pages.dev](https://madhav-real-estate.pages.dev).
+
+## Author
+
+Built and maintained by **Prince Modi** — [Portfolio](https://princemodi.vercel.app/) · [GitHub](https://github.com/modiprince508-ctrl)
